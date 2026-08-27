@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Customer Service Capacity and Cost Analysis</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #253247;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 16px 10px;
+    }
+
+    .header {
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      margin: 0 0 5px;
+      font-size: 20px;
+      line-height: 1.3;
+      color: #253247;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #64748b;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin: 13px 0 12px;
+    }
+
+    .controls button {
+      border: 1px solid #d9e3ee;
+      background: #f7fafc;
+      color: #43566c;
+      padding: 8px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .controls button:hover {
+      background: #edf5fb;
+    }
+
+    .controls button.active {
+      background: #e8f3fb;
+      border-color: #a9cce3;
+      color: #244f6b;
+    }
+
+    .chart-card {
+      border: 1px solid #dfe8f0;
+      background: #fbfdff;
+      border-radius: 10px;
+      padding: 12px 14px 10px;
+    }
+
+    .chart-area {
+      position: relative;
+      width: 100%;
+      height: 280px;
+    }
+
+    .note {
+      margin-top: 9px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #66758a;
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 12px;
+      }
+
+      .header h1 {
+        font-size: 18px;
+      }
+
+      .chart-area {
+        height: 255px;
+      }
+
+      .controls {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <div class="header">
+      <h1>Customer Service Capacity and Cost Analysis</h1>
+      <p>
+        Compare current operations with expected demand. Hover over or tap the
+        graph to view exact values.
+      </p>
+    </div>
+
+    <div class="controls">
+      <button id="capacityBtn" class="active" type="button">
+        Cases &amp; Capacity
+      </button>
+
+      <button id="costBtn" type="button">
+        Monthly Costs
+      </button>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-area">
+        <canvas
+          id="analysisChart"
+          role="img"
+          aria-label="Interactive chart comparing customer service demand, capacity, and operating costs."
+        ></canvas>
+      </div>
+
+      <div class="note" id="chartNote">
+        Expected demand of 10,500 cases exceeds the current 10,000-case
+        capacity by 500 cases, triggering the additional supervisor requirement.
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    const ctx = document.getElementById("analysisChart");
+
+    const capacityButton = document.getElementById("capacityBtn");
+    const costButton = document.getElementById("costBtn");
+    const note = document.getElementById("chartNote");
+
+    /*
+      Original data
+
+      Current cases: 8,500
+      Expected cases: 10,500
+      Current capacity: 10,000
+
+      Software license: $12,000/month
+      Processing: $2/case
+      Support platform: $3,000/month + $0.50/case
+      Additional supervisor above 10,000 cases: $6,500/month
+    */
+
+    const currentCases = 8500;
+    const expectedCases = 10500;
+    const capacity = 10000;
+
+    const softwareLicense = 12000;
+
+    const currentProcessing = 8500 * 2;
+    const expectedProcessing = 10500 * 2;
+
+    const currentPlatform = 3000 + (8500 * 0.50);
+    const expectedPlatform = 3000 + (10500 * 0.50);
+
+    const currentSupervisor = 0;
+    const expectedSupervisor = 6500;
+
+    const capacityData = {
+      labels: ["Current Demand", "Expected Demand"],
+
+      datasets: [
+        {
+          type: "bar",
+          label: "Cases",
+          data: [8500, 10500],
+          backgroundColor: [
+            "rgba(133, 178, 210, 0.65)",
+            "rgba(104, 151, 186, 0.72)"
+          ],
+          borderColor: [
+            "#77a7c8",
+            "#5f91b5"
+          ],
+          borderWidth: 1.5,
+          borderRadius: 6,
+          barPercentage: 0.55
+        },
+        {
+          type: "line",
+          label: "Current Capacity",
+          data: [10000, 10000],
+          borderColor: "#94a3b8",
+          backgroundColor: "#94a3b8",
+          borderWidth: 2,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          tension: 0
+        }
+      ]
+    };
+
+    const costData = {
+      labels: ["Current: 8,500 Cases", "Expected: 10,500 Cases"],
+
+      datasets: [
+        {
+          label: "Software License",
+          data: [12000, 12000],
+          backgroundColor: "rgba(156, 190, 214, 0.75)",
+          borderWidth: 0
+        },
+        {
+          label: "Processing Cost",
+          data: [17000, 21000],
+          backgroundColor: "rgba(179, 204, 164, 0.78)",
+          borderWidth: 0
+        },
+        {
+          label: "Support Platform",
+          data: [7250, 8250],
+          backgroundColor: "rgba(225, 202, 154, 0.78)",
+          borderWidth: 0
+        },
+        {
+          label: "Additional Supervisor",
+          data: [0, 6500],
+          backgroundColor: "rgba(203, 174, 183, 0.78)",
+          borderWidth: 0
+        }
+      ]
+    };
+
+    const chart = new Chart(ctx, {
+      type: "bar",
+
+      data: capacityData,
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        interaction: {
+          mode: "nearest",
+          intersect: false
+        },
+
+        plugins: {
+          legend: {
+            position: "bottom",
+
+            labels: {
+              boxWidth: 13,
+              boxHeight: 13,
+              padding: 14,
+              color: "#526276",
+              font: {
+                size: 11
+              }
+            }
+          },
+
+          tooltip: {
+            enabled: true,
+            displayColors: true,
+            padding: 10,
+
+            callbacks: {
+              label: function(context) {
+                if (context.chart.options.modeName === "cost") {
+                  return context.dataset.label + ": $" +
+                    context.parsed.y.toLocaleString();
+                }
+
+                return context.dataset.label + ": " +
+                  context.parsed.y.toLocaleString() + " cases";
+              }
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            stacked: false,
+
+            grid: {
+              display: false
+            },
+
+            ticks: {
+              color: "#5f6f82",
+              font: {
+                size: 12
+              }
+            }
+          },
+
+          y: {
+            beginAtZero: true,
+
+            title: {
+              display: true,
+              text: "Cases",
+              color: "#526276",
+              font: {
+                size: 12,
+                weight: "bold"
+              }
+            },
+
+            grid: {
+              color: "#e8eef3"
+            },
+
+            ticks: {
+              color: "#66758a",
+
+              callback: function(value) {
+                return value.toLocaleString();
+              }
+            }
+          }
+        },
+
+        modeName: "capacity"
+      }
+    });
+
+    function showCapacity() {
+      capacityButton.classList.add("active");
+      costButton.classList.remove("active");
+
+      chart.data = capacityData;
+
+      chart.options.modeName = "capacity";
+
+      chart.options.scales.x.stacked = false;
+      chart.options.scales.y.stacked = false;
+
+      chart.options.scales.y.title.text = "Cases";
+
+      chart.options.scales.y.ticks.callback = function(value) {
+        return value.toLocaleString();
+      };
+
+      note.textContent =
+        "Expected demand of 10,500 cases exceeds the current 10,000-case capacity by 500 cases, triggering the additional supervisor requirement.";
+
+      chart.update();
+    }
+
+    function showCosts() {
+      costButton.classList.add("active");
+      capacityButton.classList.remove("active");
+
+      chart.data = costData;
+
+      chart.options.modeName = "cost";
+
+      chart.options.scales.x.stacked = true;
+      chart.options.scales.y.stacked = true;
+
+      chart.options.scales.y.title.text = "Monthly Cost";
+
+      chart.options.scales.y.ticks.callback = function(value) {
+        return "$" + value.toLocaleString();
+      };
+
+      note.textContent =
+        "Monthly operating cost increases from $36,250 at 8,500 cases to $47,750 at 10,500 cases. The expected volume also requires the additional $6,500 supervisor.";
+
+      chart.update();
+    }
+
+    capacityButton.addEventListener("click", showCapacity);
+    costButton.addEventListener("click", showCosts);
+  </script>
+
+</body>
+</html>
